@@ -1,85 +1,71 @@
-# Fourth Coffee Orders Services
+# Fourth Coffee order services
 
-A comprehensive .NET service library for Fourth Coffee order processing that provides region-based order routing and customer discount management.
+This .NET 10 library provides region-based order routing and customer discount calculations. The `OrderRouter` Functions project consumes it as the `FourthCoffee.Orders.Services` NuGet package.
 
-## Features
+## Quick start
 
-- **Order Routing**: Automatically route orders to appropriate systems based on customer region
-- **Discount Management**: Calculate customer discounts based on region and customer type
-- **Region Support**: North America (NA), Europe (EU), and Asia-Pacific (APAC)
-- **Enterprise Ready**: Built with proper error handling, async/await patterns, and comprehensive logging support
+Build the package from the repository root:
 
-## Installation
-
-```bash
-dotnet add package FourthCoffee.Orders.Services
+```powershell
+dotnet build .\FourthCoffeeServices\FourthCoffeeOrder\FourthCoffeeOrder.csproj
 ```
 
-## Quick Start
+The project creates package version `1.2.0` and copies it to the local NuGet feed at `C:\dev\.packages` after the `Pack` target. The `OrderRouter` project uses that feed through `OrderRouter\nuget.config`. Keep approved NuGet sources configured for Microsoft dependencies.
 
-### Discount Service
+To consume the package from a project that can access the local feed, add a package reference:
+
+```xml
+<PackageReference Include="FourthCoffee.Orders.Services" Version="1.2.0" />
+```
+
+The package is built in this repository; this README does not establish a public NuGet distribution source.
+
+## Services
+
+The package exposes `IRoutingService` and `IDiscountService` in the `FourthCoffee.Orders.Services` namespace.
 
 ```csharp
 using FourthCoffee.Orders.Services;
 
-// Initialize the discount service
-IDiscountService discountService = new DiscountService();
-
-// Calculate discount for a VIP customer in North America
-var discount = await discountService.CalculateDiscountAsync("NA", "X-12345");
-Console.WriteLine($"Discount: {discount:P}"); // Output: Discount: 20.00%
-```
-
-### Order Routing Service
-
-```csharp
-using FourthCoffee.Orders.Services;
-
-// Initialize the routing service
 IRoutingService routingService = new OrderRoutingService();
+var destination = await routingService.RouteOrderAsync("EU");
 
-// Route an order from Europe
-var targetSystem = await routingService.RouteOrderAsync("EU");
-Console.WriteLine($"Route to: {targetSystem}"); // Output: Route to: Dynamics365
+IDiscountService discountService = new DiscountService();
+var discountRate = await discountService.CalculateDiscountAsync("NA", "X-12345");
 ```
 
-## Supported Regions
+The Logic Apps Functions project registers these interfaces with dependency injection and receives them through its function class constructor. See [OrderRouter local functions](../OrderRouter/README.md) for the registration and Local Functions package rationale.
 
-| Region Code | Description | Routing Destination | VIP Discount | Regular Discount |
-|-------------|-------------|-------------------|--------------|------------------|
-| NA | North America | Salesforce | 20% | 10% |
-| EU | Europe | Dynamics365 | 15% | 0% |
-| APAC | Asia-Pacific | CustomAPI | 10% | 5% |
+## Supported regions
 
-## Customer ID Format
+| Region | Routing destination | VIP discount | Regular discount |
+|---|---|---:|---:|
+| `NA` | `Salesforce` | 20% | 10% |
+| `EU` | `Dynamics365` | 15% | 0% |
+| `APAC` | `CustomAPI` | 10% | 5% |
 
-Customer IDs should follow the format: `{TYPE}-{ID}`
+Region values are case-insensitive. An unknown region routes to `DefaultSystem` and receives no discount.
 
-- **VIP Customers**: `X-{ID}` (e.g., "X-12345")
-- **Regular Customers**: `{ANY}-{ID}` (e.g., "R-67890")
+## Customer IDs
 
-## Error Handling
+Use the format `TYPE-ID`. A customer ID whose type is `X` is treated as VIP; any other non-empty type is treated as a regular customer.
 
-The services include comprehensive error handling:
+```text
+X-12345  -> VIP
+R-67890  -> regular
+```
 
-- `ArgumentException`: Thrown for invalid input parameters
-- `InvalidOperationException`: Thrown for unexpected processing errors
+## Errors and behavior
 
-## Version History
+| Service | Input condition | Behavior |
+|---|---|---|
+| `RouteOrderAsync` | Region is null, empty, or whitespace | Throws `ArgumentException`. |
+| `CalculateDiscountAsync` | Region or customer ID is null, empty, or whitespace | Throws `ArgumentException`. |
+| `CalculateDiscountAsync` | Customer ID does not contain a hyphen or has an empty type | Throws `ArgumentException`. |
+| Either service | An unexpected processing error occurs | Throws `InvalidOperationException`. |
 
-### 1.1.0 (Current)
-- Updated naming conventions to follow C# best practices
-- Improved method and parameter names for better clarity
-- Enhanced namespace organization
-- Added comprehensive XML documentation
+Both interfaces expose task-based methods. The current implementations return completed tasks and do not perform I/O.
 
-### 1.0.0
-- Initial release with basic routing and discount functionality
+## Package version
 
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support
-
-For questions and support, please contact the Fourth Coffee Development Team.
+The project targets `net10.0` and currently sets `PackageVersion` to `1.2.0`. When you change the services, increment that version, build the package, and update consuming projects to reference the new version. Build the package before the Functions project so it can restore the updated package from `C:\dev\.packages`.
