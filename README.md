@@ -20,7 +20,7 @@ dotnet build .\FourthCoffeeServices\FourthCoffeeOrder\FourthCoffeeOrder.csproj
 dotnet build .\OrderRouter\OrderRouter.csproj
 ```
 
-Build the services first. Their project generates `FourthCoffee.Orders.Services` version `1.2.0` and copies the package to `C:\dev\.packages` after the `Pack` target completes. `OrderRouter\nuget.config` adds that directory as a package source; keep your approved upstream sources configured for the remaining dependencies.
+Build the services first. Their project generates `FourthCoffee.Orders.Services` version `1.2.0` and copies the package to `C:\dev\.packages` after the `Pack` target completes. `OrderRouter\nuget.config` adds that directory as a package source; keep your approved upstream sources configured for the remaining dependencies. The local feed is for demo purposes only; production workloads should consume the package from an organization-wide NuGet feed, or from nuget.org if it is released as open source.
 
 Building `OrderRouter` also invokes its `Publish` target. `LogicAppFolderToPublish` points to the sibling `LogicApps` folder so the Workflows SDK can publish the custom code for the Logic App.
 

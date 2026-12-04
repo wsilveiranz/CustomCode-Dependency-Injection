@@ -18,7 +18,7 @@ To consume the package from a project that can access the local feed, add a pack
 <PackageReference Include="FourthCoffee.Orders.Services" Version="1.2.0" />
 ```
 
-The package is built in this repository; this README does not establish a public NuGet distribution source.
+The local folder feed is for demo purposes only. For production workloads, publish the package to an organization-wide NuGet feed, or to nuget.org if you release it as open source.
 
 ## Services
 
