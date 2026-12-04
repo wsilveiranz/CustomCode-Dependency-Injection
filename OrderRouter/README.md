@@ -66,11 +66,13 @@ The runtime creates `OrderRouter` and resolves the interfaces from the registrat
 
 ## Why a NuGet package instead of a project reference?
 
-**The package reference is a workaround for a Local Functions issue encountered when consuming the service library through a direct project reference.** Keep this dependency as a `PackageReference` rather than replacing it with a `ProjectReference` to `FourthCoffeeOrder.csproj`.
+**The package reference is the workaround used in this sample for an issue encountered with a direct project reference.** Keep this dependency as a `PackageReference` rather than replacing it with a `ProjectReference` to `FourthCoffeeOrder.csproj`.
 
-The distinction is the Logic Apps Local Functions integration, not dependency injection itself. A project reference is valid in ordinary .NET applications, but it was not a working integration path for this sample. Packaging the service library and restoring it through NuGet is the workaround used here. Both interface definitions and implementations then come from the restored service package.
+Logic Apps Standard uses a specialized Functions host and an isolated .NET worker, so dependency loading involves the Functions hosting and worker layer, not just dependency injection. The [Microsoft .NET 8 custom-code announcement](https://techcommunity.microsoft.com/blog/integrationsonazureblog/announcing-general-availability-azure-logic-apps-standard-custom-code-with-net-8/4421882) describes loading custom-code dependencies in a separate assembly context to reduce conflicts with the worker host, with exceptions for shared abstractions.
 
-This repository does not include an upstream issue link or a confirmed affected-version range. Do not treat this workaround as a claim that every Local Functions SDK version rejects project references.
+Related reports describe dependency-loading failures in .NET 8 local functions. A [Microsoft Q&A post](https://learn.microsoft.com/en-us/answers/questions/2007073/azure-logic-app-standard-with-custom-code-doesnt-i) reports missing assemblies from both referenced projects and NuGet packages. [Azure/logicapps#1146](https://github.com/Azure/logicapps/issues/1146) reports unresolved transitive NuGet dependencies during local debugging and was closed for inactivity.
+
+These reports do not establish the cause or affected versions for this sample, or confirm that switching to NuGet fixes every dependency-loading issue.
 
 ### Update the service dependency
 
